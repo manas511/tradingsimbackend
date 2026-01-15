@@ -5,14 +5,21 @@ import java.util.Map;
 
 public class Account {
 
-    private double cash = 100_000; // starting balance
-    private Map<String, Integer> holdings = new HashMap<>();
+    private double cash = 10_000;   // starting balance
+    private final double initialCash = 10_000;
+
+    // IMPORTANT: Position instead of Integer
+    private Map<String, Position> holdings = new HashMap<>();
 
     public double getCash() {
         return cash;
     }
 
-    public Map<String, Integer> getHoldings() {
+    public double getInitialCash() {
+        return initialCash;
+    }
+
+    public Map<String, Position> getHoldings() {
         return holdings;
     }
 
@@ -21,25 +28,36 @@ public class Account {
         if (cash < cost) {
             throw new RuntimeException("Not enough balance");
         }
+
         cash -= cost;
-        holdings.put(symbol, holdings.getOrDefault(symbol, 0) + quantity);
+
+        holdings.compute(symbol, (k, pos) -> {
+            if (pos == null) {
+                return new Position(quantity, price);
+            } else {
+                pos.add(quantity, price);
+                return pos;
+            }
+        });
     }
 
-    public void sell(String symbol, int quantity, double price) {
-        int owned = holdings.getOrDefault(symbol, 0);
+    public double sell(String symbol, int quantity, double price) {
+        Position position = holdings.get(symbol);
 
-        if (owned < quantity) {
+        if (position == null || position.getQuantity() < quantity) {
             throw new RuntimeException("Not enough shares");
         }
 
-        cash += quantity * price;
-        int remaining = owned - quantity;
+        double avgPrice = position.getAvgPrice();
+        double realizedPnl = (price - avgPrice) * quantity;
 
-        if (remaining == 0) {
-            holdings.remove(symbol);   // ✅ FIX
-        } else {
-            holdings.put(symbol, remaining);
+        position.reduce(quantity);
+        cash += price * quantity;
+
+        if (position.getQuantity() == 0) {
+            holdings.remove(symbol);
         }
+
+        return realizedPnl;
     }
 }
-

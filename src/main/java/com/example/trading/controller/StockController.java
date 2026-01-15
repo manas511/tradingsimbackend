@@ -1,53 +1,41 @@
 package com.example.trading.controller;
 
 import com.example.trading.service.AccountService;
+import com.example.trading.service.MarketPriceService;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestTemplate;
-
-import java.util.Map;
-
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/trade")
+@CrossOrigin
 public class StockController {
 
-    private static final String API_KEY = "YOUR_API_KEY_HERE";
-    private final RestTemplate restTemplate = new RestTemplate();
     private final AccountService accountService;
+    private final MarketPriceService marketPriceService;
 
-    public StockController(AccountService accountService) {
+    public StockController(
+            AccountService accountService,
+            MarketPriceService marketPriceService
+    ) {
         this.accountService = accountService;
+        this.marketPriceService = marketPriceService;
     }
 
-    // ✅ Buy stock
     @PostMapping("/buy")
-    public String buyStock(
+    public String buy(
             @RequestParam String symbol,
             @RequestParam int quantity
     ) {
-        double price = getLivePrice(symbol);
+        double price = marketPriceService.getLivePrice(symbol);
         accountService.buy(symbol, quantity, price);
-        return "Bought " + quantity + " shares of " + symbol + " at $" + price;
+        return "BUY OK";
     }
 
-    // ✅ Sell stock
     @PostMapping("/sell")
-    public String sellStock(
+    public String sell(
             @RequestParam String symbol,
             @RequestParam int quantity
     ) {
-        double price = getLivePrice(symbol);
+        double price = marketPriceService.getLivePrice(symbol);
         accountService.sell(symbol, quantity, price);
-        return "Sold " + quantity + " shares of " + symbol + " at $" + price;
-    }
-
-    // 🔒 Internal: fetch live price
-    private double getLivePrice(String symbol) {
-        String url =
-                "https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol="
-                        + symbol + "&apikey=" + API_KEY;
-
-        Map response = restTemplate.getForObject(url, Map.class);
-        Map quote = (Map) response.get("Global Quote");
-        return Double.parseDouble((String) quote.get("05. price"));
+        return "SELL OK";
     }
 }
