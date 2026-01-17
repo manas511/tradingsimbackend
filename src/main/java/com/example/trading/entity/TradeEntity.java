@@ -18,11 +18,11 @@ public class TradeEntity {
     private double realizedPnl;
     private LocalDateTime time;
 
-    // ✅ REQUIRED by JPA
+    // REQUIRED by JPA
     protected TradeEntity() {
     }
 
-    // ✅ REQUIRED by your AccountService
+    // Optional constructor (keep it)
     public TradeEntity(
             String symbol,
             int quantity,
@@ -39,7 +39,36 @@ public class TradeEntity {
         this.time = time;
     }
 
-    // getters
+    // 🔹 SETTERS (REQUIRED for @RequestBody)
+    public void setSymbol(String symbol) {
+        this.symbol = symbol;
+    }
+
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
+
+    public void setPrice(double price) {
+        this.price = price;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public void setRealizedPnl(double realizedPnl) {
+        this.realizedPnl = realizedPnl;
+    }
+
+    public void setTime(LocalDateTime time) {
+        this.time = time;
+    }
+
+    // 🔹 GETTERS
+    public Long getId() {
+        return id;
+    }
+
     public String getSymbol() {
         return symbol;
     }

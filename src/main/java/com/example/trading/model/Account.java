@@ -5,10 +5,9 @@ import java.util.Map;
 
 public class Account {
 
-    private double cash = 10_000;   // starting balance
-    private final double initialCash = 10_000;
+    private static final double INITIAL_CASH = 10000.0;
 
-    // IMPORTANT: Position instead of Integer
+    private double cash = INITIAL_CASH;
     private Map<String, Position> holdings = new HashMap<>();
 
     public double getCash() {
@@ -16,48 +15,16 @@ public class Account {
     }
 
     public double getInitialCash() {
-        return initialCash;
+        return INITIAL_CASH;
     }
 
     public Map<String, Position> getHoldings() {
         return holdings;
     }
 
-    public void buy(String symbol, int quantity, double price) {
-        double cost = quantity * price;
-        if (cash < cost) {
-            throw new RuntimeException("Not enough balance");
-        }
-
-        cash -= cost;
-
-        holdings.compute(symbol, (k, pos) -> {
-            if (pos == null) {
-                return new Position(quantity, price);
-            } else {
-                pos.add(quantity, price);
-                return pos;
-            }
-        });
-    }
-
-    public double sell(String symbol, int quantity, double price) {
-        Position position = holdings.get(symbol);
-
-        if (position == null || position.getQuantity() < quantity) {
-            throw new RuntimeException("Not enough shares");
-        }
-
-        double avgPrice = position.getAvgPrice();
-        double realizedPnl = (price - avgPrice) * quantity;
-
-        position.reduce(quantity);
-        cash += price * quantity;
-
-        if (position.getQuantity() == 0) {
-            holdings.remove(symbol);
-        }
-
-        return realizedPnl;
+    // These are OPTIONAL now (can be removed later)
+    public void reset() {
+        cash = INITIAL_CASH;
+        holdings.clear();
     }
 }
