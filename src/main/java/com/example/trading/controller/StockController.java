@@ -1,8 +1,14 @@
 package com.example.trading.controller;
 
+import com.example.trading.model.Position;
 import com.example.trading.service.AccountService;
 import com.example.trading.service.MarketPriceService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/trade")
 @CrossOrigin
@@ -20,22 +26,35 @@ public class StockController {
     }
 
     @PostMapping("/buy")
-    public String buy(
+    public ResponseEntity<?> buyStock(
             @RequestParam String symbol,
-            @RequestParam int quantity
-    ) {
+            @RequestParam int quantity) {
+
         double price = marketPriceService.getLivePrice(symbol);
         accountService.buy(symbol, quantity, price);
-        return "BUY OK";
+        return ResponseEntity.ok("Bought successfully");
     }
 
+
     @PostMapping("/sell")
-    public String sell(
+    public ResponseEntity<?> sellStock(
             @RequestParam String symbol,
-            @RequestParam int quantity
-    ) {
+            @RequestParam int quantity) {
+
         double price = marketPriceService.getLivePrice(symbol);
         accountService.sell(symbol, quantity, price);
-        return "SELL OK";
+        return ResponseEntity.ok("Sold successfully");
+    }
+
+
+    @GetMapping("/positions")
+    public Map<String, Position> positions() {
+        return accountService.getPositions();
+    }
+
+
+    @GetMapping("/unrealized")
+    public double unrealizedPnL() {
+        return accountService.getUnrealizedPnL();
     }
 }

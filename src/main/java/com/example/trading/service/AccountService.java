@@ -5,7 +5,6 @@ import com.example.trading.model.Position;
 import com.example.trading.repository.TradeRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +32,7 @@ public class AccountService {
 
             if ("BUY".equals(trade.getType())) {
                 cash -= value;
-            } else if ("SELL".equals(trade.getType())) {
+            } else {
                 cash += value;
             }
         }
@@ -48,93 +47,25 @@ public class AccountService {
 
         for (TradeEntity trade : tradeRepository.findAll()) {
             String symbol = trade.getSymbol();
-            int qty = trade.getQuantity();
-            double price = trade.getPrice();
-
             positions.putIfAbsent(symbol, new Position());
+
             Position p = positions.get(symbol);
 
             if ("BUY".equals(trade.getType())) {
                 double totalCost =
-                        p.getAvgPrice() * p.getQuantity() + price * qty;
-                int newQty = p.getQuantity() + qty;
+                        p.getAvgPrice() * p.getQuantity()
+                                + trade.getPrice() * trade.getQuantity();
 
+                int newQty = p.getQuantity() + trade.getQuantity();
                 p.setQuantity(newQty);
                 p.setAvgPrice(totalCost / newQty);
-
-            } else if ("SELL".equals(trade.getType())) {
-                p.setQuantity(p.getQuantity() - qty);
+            } else {
+                p.setQuantity(p.getQuantity() - trade.getQuantity());
             }
         }
 
         positions.entrySet().removeIf(e -> e.getValue().getQuantity() <= 0);
         return positions;
-    }
-
-    // =========================
-    // PORTFOLIO METRICS
-    // =========================
-    public double getInvestedValue() {
-        return getPositions().values().stream()
-                .mapToDouble(p -> p.getAvgPrice() * p.getQuantity())
-                .sum();
-    }
-
-    public double getPortfolioValue() {
-        return getCash() + getInvestedValue();
-    }
-
-    public double getPnL() {
-        return getPortfolioValue() - INITIAL_CASH;
-    }
-
-    // =========================
-    // REALIZED PNL
-    // =========================
-    public double getRealizedPnL() {
-        return tradeRepository.findAll().stream()
-                .mapToDouble(TradeEntity::getRealizedPnl)
-                .sum();
-    }
-    // =========================
-// UNREALIZED PNL
-// =========================
-    public double getUnrealizedPnL(Map<String, Double> livePrices) {
-        double unrealizedPnL = 0.0;
-
-        Map<String, Position> positions = getPositions();
-
-        for (Map.Entry<String, Position> entry : positions.entrySet()) {
-            String symbol = entry.getKey();
-            Position position = entry.getValue();
-
-            Double livePrice = livePrices.get(symbol);
-            if (livePrice == null) continue;
-
-            unrealizedPnL +=
-                    (livePrice - position.getAvgPrice())
-                            * position.getQuantity();
-        }
-
-        return unrealizedPnL;
-    }
-
-
-    public double getTodayRealizedPnl() {
-        LocalDate today = LocalDate.now();
-
-        return tradeRepository.findAll().stream()
-                .filter(t -> t.getTime().toLocalDate().equals(today))
-                .mapToDouble(TradeEntity::getRealizedPnl)
-                .sum();
-    }
-
-    public int getTodayTradeCount() {
-        LocalDate today = LocalDate.now();
-
-        return (int) tradeRepository.findAll().stream()
-                .filter(t -> t.getTime().toLocalDate().equals(today))
-                .count();
     }
 
     // =========================
@@ -144,6 +75,9 @@ public class AccountService {
         return tradeRepository.findAll();
     }
 
+    // =========================
+    // BUY / SELL
+    // =========================
     public void buy(String symbol, int quantity, double price) {
         tradeRepository.save(
                 new TradeEntity(
@@ -158,7 +92,7 @@ public class AccountService {
     }
 
     public void sell(String symbol, int quantity, double price) {
-        double realizedPnl = calculateRealizedPnL(symbol, quantity, price);
+        double realizedPnL = calculateRealizedPnL(symbol, quantity, price);
 
         tradeRepository.save(
                 new TradeEntity(
@@ -166,15 +100,30 @@ public class AccountService {
                         quantity,
                         price,
                         "SELL",
-                        realizedPnl,
+                        realizedPnL,
                         LocalDateTime.now()
                 )
         );
     }
 
+    // =========================
+    // PnL
+    // =========================
+    public double getRealizedPnL() {
+        return tradeRepository.findAll()
+                .stream()
+                .mapToDouble(TradeEntity::getRealizedPnl)
+                .sum();
+    }
+
+    public double getUnrealizedPnL() {
+        return 0.0; // calculated on frontend using live prices
+    }
+
     private double calculateRealizedPnL(String symbol, int qty, double sellPrice) {
         Position p = getPositions().get(symbol);
         if (p == null) return 0.0;
+
         return (sellPrice - p.getAvgPrice()) * qty;
     }
 }

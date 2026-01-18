@@ -1,71 +1,90 @@
-package com.example.trading.controller;
+    package com.example.trading.controller;
 
-import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
+    import com.example.trading.entity.TradeEntity;
+    import com.example.trading.model.Position;
+    import com.example.trading.service.AccountService;
+    import com.example.trading.service.MarketPriceService;
+    import org.springframework.web.bind.annotation.*;
 
-import com.example.trading.entity.TradeEntity;
-import com.example.trading.model.Position;
-import com.example.trading.service.AccountService;
-import com.example.trading.service.MarketPriceService;
+    import java.util.List;
+    import java.util.Map;
 
-import org.springframework.web.bind.annotation.*;
+    @RestController
+    @RequestMapping("/api/account")
+    @CrossOrigin(origins = "*")
+    public class AccountController {
 
-@RestController
-@RequestMapping("/api/account")
-@CrossOrigin(origins = "*")
-public class AccountController {
+        private final AccountService accountService;
+        private final MarketPriceService marketPriceService;
 
-    private final AccountService accountService;
-    private final MarketPriceService marketPriceService;
+        public AccountController(AccountService accountService,
+                                 MarketPriceService marketPriceService) {
+            this.accountService = accountService;
+            this.marketPriceService = marketPriceService;
+        }
 
-    public AccountController(AccountService accountService,
-                             MarketPriceService marketPriceService) {
-        this.accountService = accountService;
-        this.marketPriceService = marketPriceService;
+        // =========================
+        // ACCOUNT SUMMARY
+        // =========================
+        @GetMapping({"", "/summary"})
+        public Map<String, Double> getAccountSummary() {
+
+            double cash = accountService.getCash();
+            double realizedPnL = accountService.getRealizedPnL();
+            double unrealizedPnL = accountService.getUnrealizedPnL();
+            double totalPnL = realizedPnL + unrealizedPnL;
+
+            return Map.of(
+                    "cash", cash,
+                    "realizedPnL", realizedPnL,
+                    "unrealizedPnL", unrealizedPnL,
+                    "totalPnL", totalPnL
+            );
+        }
+
+        // =========================
+        // POSITIONS
+        // =========================
+        @GetMapping("/positions")
+        public Map<String, Position> getPositions() {
+            return accountService.getPositions();
+        }
+
+        // =========================
+        // TRADE HISTORY
+        // =========================
+        @GetMapping("/trades")
+        public List<TradeEntity> getTrades() {
+            return accountService.getAllTrades();
+        }
+
+        // =========================
+        // BUY (LIVE PRICE)
+        // =========================
+        @PostMapping("/buy")
+        public void buy(@RequestParam String symbol,
+                        @RequestParam int quantity) {
+
+            double price = marketPriceService.getLivePrice(symbol);
+            accountService.buy(symbol, quantity, price);
+        }
+
+        // =========================
+        // SELL (LIVE PRICE)
+        // =========================
+        @PostMapping("/sell")
+        public void sell(@RequestParam String symbol,
+                         @RequestParam int quantity) {
+
+            double price = marketPriceService.getLivePrice(symbol);
+            accountService.sell(symbol, quantity, price);
+        }
+
+        // =========================
+        // LIVE MARKET PRICES
+        // =========================
+        @GetMapping("/prices")
+        public Map<String, Double> getLivePrices() {
+            return marketPriceService.getAllPrices();
+        }
     }
-
-    // =========================
-    // ACCOUNT SUMMARY (FIXED)
-    // =========================
-    @GetMapping({"","/summary"})
-    public Map<String, Double> getAccountSummary() {
-
-        Map<String, Double> prices = new HashMap<>();
-        accountService.getPositions().keySet()
-                .forEach(symbol ->
-                        prices.put(symbol,
-                                marketPriceService.getLivePrice(symbol)));
-
-        double cash = accountService.getCash();
-        double invested = accountService.getInvestedValue();
-        double unrealizedPnL = accountService.getUnrealizedPnL(prices);
-        double realizedPnL = accountService.getRealizedPnL();
-
-        Map<String, Double> summary = new HashMap<>();
-        summary.put("cash", cash);
-        summary.put("invested", invested);
-        summary.put("unrealizedPnL", unrealizedPnL);
-        summary.put("realizedPnL", realizedPnL);
-        summary.put("portfolioValue", cash + invested + unrealizedPnL);
-        summary.put("pnl", realizedPnL + unrealizedPnL);
-
-        return summary;
-    }
-
-    // =========================
-    // TRADE HISTORY
-    // =========================
-    @GetMapping("/trades")
-    public List<TradeEntity> getTradeHistory() {
-        return accountService.getAllTrades();
-    }
-
-    // =========================
-    // POSITIONS
-    // =========================
-    @GetMapping("/positions")
-    public Map<String, Position> getPositions() {
-        return accountService.getPositions();
-    }
-}
