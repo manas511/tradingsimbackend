@@ -26,9 +26,9 @@ public class AccountController {
     }
 
     // =========================
-    // ACCOUNT SUMMARY
+    // ACCOUNT SUMMARY (FIXED)
     // =========================
-    @GetMapping
+    @GetMapping({"","/summary"})
     public Map<String, Double> getAccountSummary() {
 
         Map<String, Double> prices = new HashMap<>();
@@ -39,16 +39,16 @@ public class AccountController {
 
         double cash = accountService.getCash();
         double invested = accountService.getInvestedValue();
-        double unrealized = accountService.getUnrealizedPnL(prices);
-        double realized = accountService.getPnL();
+        double unrealizedPnL = accountService.getUnrealizedPnL(prices);
+        double realizedPnL = accountService.getRealizedPnL();
 
         Map<String, Double> summary = new HashMap<>();
         summary.put("cash", cash);
         summary.put("invested", invested);
-        summary.put("unrealizedPnL", unrealized);
-        summary.put("realizedPnL", realized);
-        summary.put("portfolioValue", cash + invested + unrealized);
-        summary.put("totalPnL", realized + unrealized);
+        summary.put("unrealizedPnL", unrealizedPnL);
+        summary.put("realizedPnL", realizedPnL);
+        summary.put("portfolioValue", cash + invested + unrealizedPnL);
+        summary.put("pnl", realizedPnL + unrealizedPnL);
 
         return summary;
     }
@@ -62,50 +62,10 @@ public class AccountController {
     }
 
     // =========================
-    // CURRENT POSITIONS
+    // POSITIONS
     // =========================
     @GetMapping("/positions")
     public Map<String, Position> getPositions() {
         return accountService.getPositions();
-    }
-
-    // =========================
-    // UNREALIZED PnL (FIXED)
-    // =========================
-    @GetMapping("/unrealized")
-    public double getUnrealizedPnL() {
-
-        Map<String, Double> prices = new HashMap<>();
-        accountService.getPositions().keySet()
-                .forEach(symbol ->
-                        prices.put(symbol,
-                                marketPriceService.getLivePrice(symbol)));
-
-        return accountService.getUnrealizedPnL(prices);
-    }
-
-    // =========================
-    // DAILY SUMMARY
-    // =========================
-    @GetMapping("/daily-summary")
-    public Map<String, Double> getDailySummary() {
-
-        Map<String, Double> prices = new HashMap<>();
-        accountService.getPositions().keySet()
-                .forEach(symbol ->
-                        prices.put(symbol,
-                                marketPriceService.getLivePrice(symbol)));
-
-        double realized = accountService.getTodayRealizedPnl();
-        double unrealized = accountService.getUnrealizedPnL(prices);
-
-        Map<String, Double> summary = new HashMap<>();
-        summary.put("realizedPnL", realized);
-        summary.put("unrealizedPnL", unrealized);
-        summary.put("totalPnL", realized + unrealized);
-        summary.put("tradeCountToday",
-                (double) accountService.getTodayTradeCount());
-
-        return summary;
     }
 }
