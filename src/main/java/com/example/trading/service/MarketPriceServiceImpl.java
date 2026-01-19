@@ -12,9 +12,14 @@ public class MarketPriceServiceImpl implements MarketPriceService {
 
     static {
         MOCK_PRICES.put("AAPL", 266.84);
-        MOCK_PRICES.put("TSLA", 217.92);
         MOCK_PRICES.put("MSFT", 403.47);
+        MOCK_PRICES.put("TSLA", 217.92);
+        MOCK_PRICES.put("AMZN", 178.35);
+        MOCK_PRICES.put("JPM", 172.10);
+        MOCK_PRICES.put("BAC", 33.80);
+        MOCK_PRICES.put("NVDA", 612.45);
     }
+
 
     @Override
     public double getLivePrice(String symbol) {

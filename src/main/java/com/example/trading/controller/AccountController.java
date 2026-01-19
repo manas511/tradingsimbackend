@@ -83,8 +83,12 @@
         // =========================
         // LIVE MARKET PRICES
         // =========================
-        @GetMapping("/prices")
-        public Map<String, Double> getLivePrices() {
-            return marketPriceService.getAllPrices();
+        @GetMapping("/price")
+        public Map<String, Double> getPrice(@RequestParam String symbol) {
+            double price = marketPriceService.getLivePrice(symbol);
+            return Map.of("price", price);
         }
+
+
+
     }
